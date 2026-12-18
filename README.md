@@ -1,6 +1,6 @@
 # A Transcript Inequality and a Contraction Bound for Undirected Multiple-Unicast Networks
 
-[中文](README.zh.md) · [Main theorem](reports/AllSites.txt) · [Proof audit](reports/audit.txt) · [Case index](reports/results.tsv) · [Γ₃,₃](gamma33/lean/Gamma/Cost.lean)
+[中文](README.zh.md) · [Paper (English PDF, v109)](paper/8nodes_v109_en.pdf) · [Main theorem](reports/AllSites.txt) · [Proof audit](reports/audit.txt) · [Case index](reports/results.tsv) · [Γ₃,₃](gamma33/lean/Gamma/Cost.lean)
 
 This repository contains the Lean 4 formalization described in Appendix E of the paper by **Sirui Liu, Zongpeng Li, and Baochun Li**. It also contains the Lean proof of Theorem 14, the rational certificate from Appendix D, and an independent Python checker.
 
@@ -109,3 +109,9 @@ python3 gamma33/verify_pair22_end_to_end.py
 The checker verifies 2,196 entropy coordinates and four directed transcript coordinates using exact fractions. With total source entropy normalized to six, it certifies **$18(a+b)+9(c+d)\ge 24$**. The variables `b0`, `b1`, `b2`, `b3` in the output correspond to $a,b,c,d$ in Appendix D. This certificate is separate from the 2,323 Lean-checked certificates in Table I.
 
 The [contraction example checker](scripts/check_contraction.py) verifies all 12 ordered pairs on each of the four-node path and the diamond. Run it with `python3 scripts/check_contraction.py`. Both independent checks work without Lean.
+
+## License and copyright
+
+The code in this repository, including the Lean proofs and Python verification scripts, is available under the [MIT License](LICENSE).
+
+Sirui Liu, Zongpeng Li, and Baochun Li retain [copyright in the paper](paper/NOTICE.md). The MIT License does not apply to the paper.

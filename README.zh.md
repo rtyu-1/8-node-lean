@@ -1,6 +1,6 @@
 # 无向多单播网络的通信序列不等式与收缩界
 
-[English](README.md) · [主定理](reports/AllSites.txt) · [定理与公理依赖](reports/audit.txt) · [逐例索引](reports/results.tsv) · [Γ₃,₃](gamma33/lean/Gamma/Cost.lean)
+[English](README.md) · [英文论文（PDF，v109）](paper/8nodes_v109_en.pdf) · [主定理](reports/AllSites.txt) · [定理与公理依赖](reports/audit.txt) · [逐例索引](reports/results.tsv) · [Γ₃,₃](gamma33/lean/Gamma/Cost.lean)
 
 本仓库收录了 **Sirui Liu、Zongpeng Li 和 Baochun Li** 合著论文《无向多单播网络的通信序列不等式与收缩界》附录 E 所述的 Lean 4 形式化证明，以及定理 14 的 Lean 证明、附录 D 的有理数证书和独立的 Python 核验程序。
 
@@ -109,3 +109,9 @@ python3 gamma33/verify_pair22_end_to_end.py
 程序以精确分数逐项核验 2,196 个熵坐标和 4 个有向通信序列坐标。当源消息总熵归一化为 6 时，核验得到 **$18(a+b)+9(c+d)\ge 24$**。输出中的 `b0`、`b1`、`b2`、`b3` 依次对应附录 D 中的 $a,b,c,d$。这份证书用于定理 14，未计入表 I 中的 2,323 份熵证书。
 
 运行 `python3 scripts/check_contraction.py` 可用[收缩界示例核验程序](scripts/check_contraction.py)分别检查四节点路径图和菱形图上的全部 12 个有序点对。两项独立核验均无需安装 Lean。
+
+## 许可与版权
+
+本仓库的代码（包括 Lean 证明和 Python 核验脚本）采用 [MIT 许可证](LICENSE)。
+
+[论文版权](paper/NOTICE.md)归 Sirui Liu、Zongpeng Li 和 Baochun Li 所有。MIT 许可证不适用于论文。
