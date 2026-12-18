@@ -1,14 +1,14 @@
 # A Transcript Inequality and a Contraction Bound for Undirected Multiple-Unicast Networks
 
-[中文](README.zh.md) · [Main theorem](reports/AllSites.txt) · [Proof audit](reports/audit.txt) · [Case index](reports/results.tsv)
+[中文](README.zh.md) · [Main theorem](reports/AllSites.txt) · [Proof audit](reports/audit.txt) · [Case index](reports/results.tsv) · [Γ₃,₃](gamma33/verify_pair22_end_to_end.py)
 
-This repository contains the Lean 4 formalization described in Appendix E of the paper by **Sirui Liu, Zongpeng Li, and Baochun Li**.
+This repository contains the Lean 4 formalization described in Appendix E of the paper by **Sirui Liu, Zongpeng Li, and Baochun Li**. It also includes an independent Python check of the cost bound for Γ₃,₃ in Appendix D.
 
-**Theorem 1.** Consider a finite undirected network with a finite collection of independent unicast sessions. If the network has at most eight coding nodes, network coding and fractional routing have the same capacity region. The coding nodes include all sources and destinations and any other nodes allowed to encode or decode. There may be arbitrarily many forwarding nodes. They relay symbols unchanged and without copying them.
+**Theorem 1.** Consider a finite undirected network with a finite collection of independent unicast sessions. If the network has at most eight coding nodes, network coding and fractional routing have the same capacity region. The coding nodes include all sources and destinations and any other nodes allowed to encode or decode. There may be arbitrarily many forwarding nodes. Each forwarding node relays the symbol specified in advance for that step, unchanged and without copying it.
 
 In Lean, the conclusion of `routing_iff_positive` relates the [closure of zero-error achievable rates](lean/Routing/Physical.lean) to [fractional routing on simple paths](lean/Routing/PathWeights.lean). The two directions of each edge share its capacity, which may be zero.
 
-## Check the proof
+## Check the Lean proofs
 
 Use Linux with Git, [Elan](https://github.com/leanprover/elan), and Python 3.11 or later with the standard `lzma` module. The repository pins [Lean 4.24.0](lean-toolchain) and [Mathlib](lake-manifest.json). The first run needs network access for these dependencies. All certificates are included.
 
@@ -39,6 +39,8 @@ After the first run, you may omit `--prepare`. Use `--fresh` to ignore saved ker
 | Theorem 1, induction | [`PaperTools.Positive.eight_physical`](lean/PositiveEight.lean) | Uses the seven- and eight-node tables to derive the capacity equality in the original network. |
 | Theorem 1, complete tables | [`routing_iff_positive`](kernel/Conclusion.lean.in) | The [generator](scripts/complete.py) inserts this declaration after the proofs of both tables. Its [type](reports/AllSites.txt) shows the remaining mathematical inputs. |
 
+Section VII-A charges each symbol on every physical hop according to its alphabet size. This bounds the load at shortest-path prices on the complete graph of coding nodes, where (18) gives the transcript entropy bound. Appendix A-B explains how to meet the per-round capacities in the result of Langberg and Effros.
+
 ### The finite cases in Table I
 
 Each row counts representatives up to relabeling. Each representative uses one proof method.
@@ -63,7 +65,7 @@ The final theorem has four explicit parameters for results used from the literat
 
 These parameters appear in the statement of the theorem. Lean's `#print axioms` reports a different dependency list, namely the logical axioms used in the proof. The [final report](reports/AllSites.txt) lists only `propext`, `Classical.choice` and `Quot.sound`.
 
-## Compare a local run with the recorded results
+## Compare a local Lean run with the recorded results
 
 ```sh
 cmp build/complete/cases.txt reports/cases.txt
@@ -72,3 +74,15 @@ cmp build/complete/AllSites.log reports/AllSites.txt
 ```
 
 The [manifest](reports/results.tsv) gives the representative numbers and SHA-256 hashes of each generated Lean file and its log. The [verification log](reports/replay.txt) includes the rejection tests. One test changes a conditional mutual information coefficient in a copy of eight-node case 684 and requires the Lean kernel to reject the proof.
+
+## Independent check for Γ₃,₃ (Appendix D)
+
+For Theorem 14, the [checker](gamma33/verify_pair22_end_to_end.py) reads the [exact rational certificate](gamma33/pair22_cost24_exact_certificate.json) and reconstructs the graph, its 72 symmetries, the recovery relations and the inequalities used in the sum. Run the checker separately from `verify.py`, from the repository root with the Python standard library and assertions enabled.
+
+```sh
+python3 gamma33/verify_pair22_end_to_end.py
+```
+
+The checker verifies 2,196 entropy coordinates and four directed transcript coordinates using exact fractions. With total source entropy normalized to six, it certifies **$18(a+b)+9(c+d)\ge 24$**. The variables `b0`, `b1`, `b2`, `b3` in the output correspond to $a,b,c,d$ in Appendix D. This certificate is separate from the 2,323 Lean-checked certificates in Table I.
+
+The [contraction example checker](scripts/check_contraction.py) verifies all 12 ordered pairs on each of the four-node path and the diamond. Run it with `python3 scripts/check_contraction.py`. Both independent checks work without Lean.

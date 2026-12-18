@@ -1,14 +1,14 @@
 # 无向多单播网络的通信序列不等式与收缩界
 
-[English](README.md) · [主定理](reports/AllSites.txt) · [定理与公理依赖](reports/audit.txt) · [逐例索引](reports/results.tsv)
+[English](README.md) · [主定理](reports/AllSites.txt) · [定理与公理依赖](reports/audit.txt) · [逐例索引](reports/results.tsv) · [Γ₃,₃](gamma33/verify_pair22_end_to_end.py)
 
-本仓库收录了 **Sirui Liu、Zongpeng Li 和 Baochun Li** 合著论文《无向多单播网络的通信序列不等式与收缩界》附录 E 所述的 Lean 4 形式化证明。
+本仓库收录了 **Sirui Liu、Zongpeng Li 和 Baochun Li** 合著论文《无向多单播网络的通信序列不等式与收缩界》附录 E 所述的 Lean 4 形式化证明，以及附录 D 中 Γ₃,₃ 成本下界的证书和独立核验程序。
 
-**定理 1**　考虑有限无向网络中的有限组独立单播会话。若编码节点至多有八个，则网络编码与分数路由的容量区域相同。所有源点、宿点以及其他允许编码或解码的节点都计入编码节点。网络中还可以有任意多个仅转发节点，它们原样转发收到的符号，不复制符号。
+**定理 1**　考虑有限无向网络中的有限组独立单播会话。若编码节点至多有八个，则网络编码与分数路由的容量区域相同。所有源点、宿点以及其他允许编码或解码的节点都计入编码节点。网络中还可以有任意多个仅转发节点，每次转发哪个已接收的符号由协议预先指定，转发时不改变也不复制符号。
 
 Lean 中的最终定理 `routing_iff_positive` 证明，[零错误编码可达速率集合的闭包](lean/Routing/Physical.lean)等于[沿简单路径进行分数路由的可达速率集合](lean/Routing/PathWeights.lean)。每条无向边的两个方向共享容量。边容量可以为零。
 
-## 如何核验
+## 核验 Lean 证明
 
 在 Linux 上安装 Git、[Elan](https://github.com/leanprover/elan) 和带有标准库 `lzma` 模块的 Python 3.11 或更高版本。Elan 用来安装和选择 Lean 版本。本仓库固定了 [Lean 4.24.0](lean-toolchain) 和 [Mathlib 数学库的版本](lake-manifest.json)。首次运行需要联网获取这些依赖。所有证书均已随仓库提供。
 
@@ -39,6 +39,8 @@ python3 verify.py --prepare --jobs 2
 | 定理 1 的归纳证明 | [`PaperTools.Positive.eight_physical`](lean/PositiveEight.lean) | 利用七点和八点两张表的成本下界，推出原网络的两个容量区域相等。 |
 | 定理 1 的最终结论 | [`routing_iff_positive`](kernel/Conclusion.lean.in) | [生成程序](scripts/complete.py)将这一声明接在两张表的证明之后。可在[定理陈述](reports/AllSites.txt)中查看所用的外部数学结果。 |
 
+第 VII-A 节按字母表大小逐跳计算每个符号的负载，由此控制编码节点完全图上按最短路距离计价的负载，再应用式（18）的通信序列熵下界。附录 A-B 说明如何满足 Langberg 和 Effros 所用模型的逐轮容量约束。
+
 ### 表 I 中的有限情形
 
 每个代表元对应一个重标号等价类。每个代表元只计入一种证明方法。
@@ -63,7 +65,7 @@ python3 verify.py --prepare --jobs 2
 
 这四个参数可以直接在定理陈述中看到。Lean 的 `#print axioms` 列出证明所用的逻辑公理。[最终核验记录](reports/AllSites.txt)中只有 `propext`、`Classical.choice` 和 `Quot.sound` 三项标准基础公理。
 
-## 如何比对核验结果
+## 比对 Lean 核验结果
 
 ```sh
 cmp build/complete/cases.txt reports/cases.txt
@@ -72,3 +74,15 @@ cmp build/complete/AllSites.log reports/AllSites.txt
 ```
 
 [逐例索引](reports/results.tsv)列出了各组的代表元编号、生成的 Lean 源文件和核验日志的 SHA-256 摘要。[核验记录](reports/replay.txt)还包括错误输入测试。其中一项测试在八点第 684 个代表元的证书副本中改动一个条件互信息系数，要求 Lean 内核拒绝这份证明。
+
+## 独立核验 Γ₃,₃ 的成本下界（附录 D）
+
+定理 14 的[核验程序](gamma33/verify_pair22_end_to_end.py)读取[精确有理数证书](gamma33/pair22_cost24_exact_certificate.json)，重新构造图、72 个对称变换、信息恢复关系及加权和所用的不等式。这一步独立于 `verify.py`，只需要 Python 标准库。请保留断言，在仓库根目录运行
+
+```sh
+python3 gamma33/verify_pair22_end_to_end.py
+```
+
+程序以精确分数逐项核验 2,196 个熵坐标和 4 个有向通信序列坐标。当源消息总熵归一化为 6 时，核验得到 **$18(a+b)+9(c+d)\ge 24$**。输出中的 `b0`、`b1`、`b2`、`b3` 依次对应附录 D 中的 $a,b,c,d$。这份证书单独核验，未计入表 I 中经 Lean 核验的 2,323 份熵证书。
+
+运行 `python3 scripts/check_contraction.py` 可用[收缩界示例核验程序](scripts/check_contraction.py)分别检查四节点路径图和菱形图上的全部 12 个有序点对。两项独立核验均无需安装 Lean。
