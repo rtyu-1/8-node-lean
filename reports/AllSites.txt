@@ -1,0 +1,9 @@
+'sevenList_done' depends on axioms: [propext, Classical.choice, Quot.sound]
+'eightList_done' depends on axioms: [propext, Classical.choice, Quot.sound]
+routing_iff_positive {V E : Type} [Fintype V] [Fintype E] {S : Finset ℕ} {φ : ℕ → V} {base : PaperTools.Diagram}
+  {a b : E → V} {r : ℕ → ℝ} {c : E → ℝ} (leq : PaperTools.Positive.LangbergEffros) (six : Through 6)
+  (seven : Classification 7 sevenList) (eightClass : Classification 8 eightList) (count : S.card ≤ 8)
+  (place : PaperTools.Flow.Placement S φ base) (hr : ∀ i ∈ base.ids, 0 ≤ r i) (hc : ∀ (e : E), 0 ≤ c e) :
+  PaperTools.Flow.Physical.Achievable S φ base a b r c ↔ PaperTools.Flow.PathRouted φ base a b r c
+'routing_iff_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'eight_sites_positive' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,63 @@
+PaperTools.communication_sequence {Ω V : Type} [Fintype Ω] [Fintype V] [DecidableEq V] (μ : PaperTools.Law Ω)
+  {A B : V → Type} {C : Type} (X : (v : V) → Ω → A v) (I : (v : V) → Ω → B v) (Z : Ω → C)
+  (es : List (PaperTools.Transcript.Event V Ω))
+  (recover :
+    ∀ e ∈ es,
+      e.selected = true →
+        ∀ (v : V),
+          PaperTools.Transcript.touches e v →
+            ∀ (a b : Ω), 0 < μ.p a → 0 < μ.p b → X v a = X v b → Z a = Z b → e.symbol a = e.symbol b) :
+  (∑ j,
+      have e := es.get j;
+      have U := PaperTools.Transcript.localHistory I Z (List.take (↑j) es) e.receiver;
+      if e.selected = true then (PaperTools.entropy μ fun a => (e.symbol a, U a)) - PaperTools.entropy μ U else 0) ≤
+    ∑ v, ((PaperTools.entropy μ fun ω => (X v ω, Z ω)) - PaperTools.entropy μ Z) -
+      ((PaperTools.entropy μ fun ω => (fun v => X v ω, Z ω)) - PaperTools.entropy μ Z)
+'PaperTools.communication_sequence' depends on axioms: [propext, Classical.choice, Quot.sound]
+PaperTools.Positive.contraction_entropy {g : PaperTools.Diagram} {edges : List (NCC41.Paper.Bound.Link ℝ)}
+  {ops : List PaperTools.Pairing.Op} {Ω : Type} [Fintype Ω] {μ : PaperTools.Law Ω} {v : ℕ → Ω → ℕ}
+  (leq : PaperTools.Positive.LangbergEffros) (network : PaperTools.UndirectedLayout g edges)
+  (opsOK : ∀ op ∈ ops, PaperTools.ZeroError.Valid g op)
+  (matrix : PaperTools.Pairing.Matching (PaperTools.Pairing.frame g) edges ops) (protocol : PaperTools.Executes g μ v) :
+  (NCC41.Paper.Bound.bill g.ids (PaperTools.Pairing.beta ops) fun i => PaperTools.ent μ v (g.value i)) ≤
+    (List.map
+        (fun e =>
+          e.price *
+            PaperTools.ent μ v
+              (NCC41.ZeroRecovery.join (g.tape [network.forward e] g.events) (g.tape [network.backward e] g.events)))
+        edges).sum
+'PaperTools.Positive.contraction_entropy' depends on axioms: [propext, Classical.choice, Quot.sound]
+PaperTools.Positive.contraction_capacity {g : PaperTools.Diagram} {edges : List (NCC41.Paper.Bound.Link ℝ)}
+  {ops : List PaperTools.Pairing.Op} (leq : PaperTools.Positive.LangbergEffros) {c : NCC41.Paper.Bound.Link ℝ → ℝ}
+  {r : ℕ → ℝ} (network : PaperTools.UndirectedLayout g edges) (opsOK : ∀ op ∈ ops, PaperTools.ZeroError.Valid g op)
+  (matrix : PaperTools.Pairing.Matching (PaperTools.Pairing.frame g) edges ops) (nonneg : ∀ i ∈ g.ids, 0 ≤ r i)
+  (rates : network.Rates c r) :
+  NCC41.Paper.Bound.bill g.ids (PaperTools.Pairing.beta ops) r ≤ (List.map (fun e => e.price * c e) edges).sum
+'PaperTools.Positive.contraction_capacity' depends on axioms: [propext, Classical.choice, Quot.sound]
+PaperTools.Positive.contraction_randomized {g : PaperTools.Diagram} {edges : List (NCC41.Paper.Bound.Link ℝ)}
+  {ops : List PaperTools.Pairing.Op} {Ω : Type} [Fintype Ω] (leq : PaperTools.Positive.LangbergEffros) {Θ : Type}
+  [Fintype Θ] (ν : PaperTools.Law Θ) (μ : PaperTools.Law Ω) (network : PaperTools.UndirectedLayout g edges)
+  (opsOK : ∀ op ∈ ops, PaperTools.ZeroError.Valid g op)
+  (matrix : PaperTools.Pairing.Matching (PaperTools.Pairing.frame g) edges ops) (s : Θ → ℕ → Ω → ℕ)
+  (run : ∀ (θ : Θ), PaperTools.Executes g μ (s θ))
+  (fixed : ∀ i ∈ g.ids, ∀ (θ φ : Θ) (x : Ω), PaperTools.agree (PaperTools.mixed s) (g.value i) (θ, x) (φ, x)) :
+  (NCC41.Paper.Bound.bill g.ids (PaperTools.Pairing.beta ops) fun i =>
+      PaperTools.ent (ν.prod μ) (PaperTools.mixed s) (g.value i)) ≤
+    (List.map
+        (fun e =>
+          e.price *
+            PaperTools.ent (ν.prod μ) (PaperTools.mixed s)
+              (NCC41.ZeroRecovery.join (g.tape [network.forward e] g.events) (g.tape [network.backward e] g.events)))
+        edges).sum
+'PaperTools.Positive.contraction_randomized' depends on axioms: [propext, Classical.choice, Quot.sound]
+PaperTools.Positive.eight_physical {ms7 ms8 : List NCC41.Metric} {V E : Type} [Fintype V] [Fintype E] {S : Finset ℕ}
+  {φ : ℕ → V} {base : PaperTools.Diagram} {a b : E → V} {r : ℕ → ℝ} {c : E → ℝ}
+  (leq : PaperTools.Positive.LangbergEffros) (six : PaperTools.Net.Through 6) (c7 : PaperTools.Net.Classification 7 ms7)
+  (c8 : PaperTools.Net.Classification 8 ms8) (h7 : PaperTools.Net.Done 7 ms7) (h8 : PaperTools.Net.Done 8 ms8)
+  (count : S.card ≤ 8) (place : PaperTools.Flow.Placement S φ base) (hr : ∀ i ∈ base.ids, 0 ≤ r i)
+  (hc : ∀ (e : E), 0 ≤ c e) :
+  PaperTools.Flow.Physical.Achievable S φ base a b r c ↔ PaperTools.Flow.PathRouted φ base a b r c
+'PaperTools.Positive.eight_physical' depends on axioms: [propext, Classical.choice, Quot.sound]
+Union of transitive dependencies: [Quot.sound, Classical.choice, propext]
+Audited 1869 theorems across 105 modules
+Checked the fixed-capacity input for all three contraction conclusions and eight_physical

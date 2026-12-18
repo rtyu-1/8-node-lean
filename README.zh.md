@@ -1,0 +1,74 @@
+# 无向多单播网络的通信序列不等式与收缩界
+
+[English](README.md) · [主定理](reports/AllSites.txt) · [定理与公理依赖](reports/audit.txt) · [逐例索引](reports/results.tsv)
+
+本仓库收录了 **Sirui Liu、Zongpeng Li 和 Baochun Li** 合著论文《无向多单播网络的通信序列不等式与收缩界》附录 E 所述的 Lean 4 形式化证明。
+
+**定理 1**　考虑有限无向网络中的有限组独立单播会话。若编码节点至多有八个，则网络编码与分数路由的容量区域相同。所有源点、宿点以及其他允许编码或解码的节点都计入编码节点。网络中还可以有任意多个仅转发节点，它们原样转发收到的符号，不复制符号。
+
+Lean 中的最终定理 `routing_iff_positive` 证明，[零错误编码可达速率集合的闭包](lean/Routing/Physical.lean)等于[沿简单路径进行分数路由的可达速率集合](lean/Routing/PathWeights.lean)。每条无向边的两个方向共享容量。边容量可以为零。
+
+## 如何核验
+
+在 Linux 上安装 Git、[Elan](https://github.com/leanprover/elan) 和带有标准库 `lzma` 模块的 Python 3.11 或更高版本。Elan 用来安装和选择 Lean 版本。本仓库固定了 [Lean 4.24.0](lean-toolchain) 和 [Mathlib 数学库的版本](lake-manifest.json)。首次运行需要联网获取这些依赖。所有证书均已随仓库提供。
+
+在新下载的仓库根目录运行
+
+```sh
+python3 verify.py --prepare --jobs 2
+```
+
+完整核验通过后，终端最后一行显示 **`PASS routing_iff_positive`**。Lean 内核分 409 组检查两张表中的证明，再在 `build/complete/AllSites.lean` 中合并这些证明。这一步可能需要数小时。内存有限时可使用 `--jobs 1`。如果核验中断，在同一目录重新执行原命令即可续跑。要独立复核全部结果，可重新下载仓库，在新目录运行。
+
+也可以先核验一般定理或检查全部证书。
+
+| 命令 | 核验范围 |
+| --- | --- |
+| `python3 verify.py --prepare --stage core` | 编译一般证明，输出定理陈述并检查公理依赖。此时八节点定理仍需要七点和八点两张表中各项成本下界的证明。 |
+| `python3 verify.py --prepare --stage replay` | 在上一步基础上，用 Python 核对几何条件及证书的有理数加权和，用 Lean 检查程序逐例核对代表元，并测试检查程序能否拒绝被改动的输入。 |
+
+首次运行后可省略 `--prepare`。加上 `--fresh` 会忽略已保存的分组记录，重新核验全部代表元。[核验脚本](verify.py)使用 Lean 自带的构建工具 Lake。单独编译一般证明时可运行 `lake build`。
+
+## 论文与形式化证明的对应关系
+
+| 论文中的结果 | Lean 声明 | 证明内容 |
+| --- | --- | --- |
+| 引理 4，式 (1) | [`PaperTools.communication_sequence`](lean/Records.lean) | 对任意共同条件和满足恢复条件的任意传输集合证明通信序列不等式。接收方的本地记录包括此前未入选的传输。 |
+| 定理 11，式 (12) | [`PaperTools.Positive.contraction_entropy`](lean/PositiveContraction.lean) | 由各收缩图上有限零错误协议的成本下界，推出原网络各边双向通信序列联合熵的加权和的下界。 |
+| 定理 11 的速率形式 | [`PaperTools.Positive.contraction_capacity`](lean/PositiveContraction.lean) | 将成本下界推广到可达速率。 |
+| 定理 1 的归纳证明 | [`PaperTools.Positive.eight_physical`](lean/PositiveEight.lean) | 利用七点和八点两张表的成本下界，推出原网络的两个容量区域相等。 |
+| 定理 1 的最终结论 | [`routing_iff_positive`](kernel/Conclusion.lean.in) | [生成程序](scripts/complete.py)将这一声明接在两张表的证明之后。可在[定理陈述](reports/AllSites.txt)中查看所用的外部数学结果。 |
+
+### 表 I 中的有限情形
+
+每个代表元对应一个重标号等价类。每个代表元只计入一种证明方法。
+
+| 编码节点数 | [收缩界](lean/Metrics/Merger.lean) | [两跳下界](lean/Metrics/HopReal.lean) | [熵证书](lean/RayProof.lean) | 合计 |
+| --- | ---: | ---: | ---: | ---: |
+| 7 | 37 | 3 | 6 | 46 |
+| 8 | 1,394 | 207 | 2,317 | 3,918 |
+| **合计** | **1,431** | **210** | **2,323** | **3,964** |
+
+2,323 份熵证书共 **2,648,491 行**。[归一化证明](lean/Metrics/Normalize.lean)为每次传输引入一个新符号，其秩等于该次传输在给定接收方此前全部本地信息时的条件熵。Lean 证明了各份证书所用的不等式和恢复等式。通分后，内核用精确整数运算核验式 (38) 中的加权和。
+
+以 [catalog.json](data/catalog.json) 中七点表的第 22 个代表元为例。两张表都从 1 开始编号。完整运行后，`build/data/p7_22.json` 保存原始证书，`build/packets/7_22` 保存展开后的各条等式和不等式。对应的定理 `seven22_done` 位于 `build/complete/Seven.lean`。所有代表元的证明依赖见[逐例核验记录](reports/cases.txt)。
+
+### 外部数学结果
+
+最终定理将以下四项已有结果作为显式参数。
+
+- [`Through 6`](lean/Routing/CapacityInput.lean) 是归纳起点。由 [Yin 等人的推论 2 和推论 4](https://doi.org/10.1109/TIT.2017.2771738)，至多六个编码节点且允许任意多个仅转发节点时，分数路由是最优的。
+- [`PaperTools.Positive.LangbergEffros`](lean/PositiveContraction.lean) 是 [Langberg 和 Effros 的推论 2](https://doi.org/10.1109/ISIT45174.2021.9518243) 的一个方向在本文协议模型中的表述。固定一组严格为正的边容量，平均错误概率趋于零时可达的速率向量属于相同容量下的零错误容量区域。在定理 11 的证明中，Lean 先给每条边增加正的容量余量，再令增加的成本趋于零。定理名称中的 `positive` 指这一步使用的严格正容量。
+- [`Classification 7 sevenList` 和 `Classification 8 eightList`](lean/Metrics/PathLiftCone.lean) 分别给出七点和八点的度量分类。对应度量锥中的每个半度量均可表示为表中代表元经重标号后的非负线性组合。相关文献见 [Deza、Deza 和 Fukuda](https://doi.org/10.1007/3-540-61576-8_78)、[Deza 等人](https://doi.org/10.1007/978-3-540-44400-8_12)以及 [Deza 和 Dutour Sikirić](https://doi.org/10.1016/j.jsc.2016.01.009) 的工作。[独立的几何核验程序](scripts/geometry.py)检查极射线性质、重标号下的非等价性及轨道大小之和。
+
+这四个参数可以直接在定理陈述中看到。Lean 的 `#print axioms` 列出证明所用的逻辑公理。[最终核验记录](reports/AllSites.txt)中只有 `propext`、`Classical.choice` 和 `Quot.sound` 三项标准基础公理。
+
+## 如何比对核验结果
+
+```sh
+cmp build/complete/cases.txt reports/cases.txt
+cmp build/complete/results.tsv reports/results.tsv
+cmp build/complete/AllSites.log reports/AllSites.txt
+```
+
+[逐例索引](reports/results.tsv)列出了各组的代表元编号、生成的 Lean 源文件和核验日志的 SHA-256 摘要。[核验记录](reports/replay.txt)还包括错误输入测试。其中一项测试在八点第 684 个代表元的证书副本中改动一个条件互信息系数，要求 Lean 内核拒绝这份证明。
