@@ -1,8 +1,8 @@
 # A Transcript Inequality and a Contraction Bound for Undirected Multiple-Unicast Networks
 
-[中文](README.zh.md) · [Main theorem](reports/AllSites.txt) · [Proof audit](reports/audit.txt) · [Case index](reports/results.tsv) · [Γ₃,₃](gamma33/verify_pair22_end_to_end.py)
+[中文](README.zh.md) · [Main theorem](reports/AllSites.txt) · [Proof audit](reports/audit.txt) · [Case index](reports/results.tsv) · [Γ₃,₃](gamma33/lean/Gamma/Cost.lean)
 
-This repository contains the Lean 4 formalization described in Appendix E of the paper by **Sirui Liu, Zongpeng Li, and Baochun Li**. It also includes an independent Python check of the cost bound for Γ₃,₃ in Appendix D.
+This repository contains the Lean 4 formalization described in Appendix E of the paper by **Sirui Liu, Zongpeng Li, and Baochun Li**. It also contains the Lean proof of Theorem 14, the rational certificate from Appendix D, and an independent Python checker.
 
 **Theorem 1.** Consider a finite undirected network with a finite collection of independent unicast sessions. If the network has at most eight coding nodes, network coding and fractional routing have the same capacity region. The coding nodes include all sources and destinations and any other nodes allowed to encode or decode. There may be arbitrarily many forwarding nodes. Each forwarding node relays the symbol specified in advance for that step, unchanged and without copying it.
 
@@ -20,10 +20,11 @@ python3 verify.py --prepare --jobs 2
 
 A complete run ends with **`PASS routing_iff_positive`**. The kernel checks the two tables in 409 groups and combines the resulting proofs in `build/complete/AllSites.lean`. This step can take several hours. Use `--jobs 1` to reduce memory use. To resume an interrupted run in your own checkout, repeat the command. For an independent run, use a fresh checkout.
 
-Two shorter checks are available. Each stops at the indicated stage.
+The full run includes all of the following checks. To select a particular check, use the corresponding command.
 
 | Command | What it checks |
 | --- | --- |
+| `python3 verify.py --prepare --stage gamma33` | Checks Theorem 14 and its normalized corollary from the Appendix D certificate and audits the axiom dependencies. |
 | `python3 verify.py --prepare --stage core` | Builds the general proofs, prints the theorem statements and checks their axiom dependencies. The eight-node theorem at this stage takes two tables of proved inequalities as arguments. |
 | `python3 verify.py --prepare --stage replay` | Also checks the geometry and rational certificate sums in Python, runs the Lean checker on each representative and tests rejection of altered inputs. |
 
@@ -36,6 +37,7 @@ After the first run, you may omit `--prepare`. Use `--fresh` to ignore saved ker
 | Lemma 4, (1) | [`PaperTools.communication_sequence`](lean/Records.lean) | Proves the transcript inequality for an arbitrary common condition and any selection satisfying the recovery hypotheses. Each receiver retains its full local history. |
 | Theorem 11, (12) | [`PaperTools.Positive.contraction_entropy`](lean/PositiveContraction.lean) | Lower-bounds the weighted sum of the joint entropies of the two-way transcripts on the original edges, using cost bounds for finite zero-error protocols on the contracted graphs. |
 | Theorem 11, rate form | [`PaperTools.Positive.contraction_capacity`](lean/PositiveContraction.lean) | Passes the bound to achievable rates. |
+| Theorem 14 | [`PaperTools.Net.Gamma.cost_lower_bound`](gamma33/lean/Gamma/Cost.lean) | Bounds the sum of the joint entropies of the original undirected edge transcripts for arbitrary independent demands on Γ₃,₃. |
 | Theorem 1, induction | [`PaperTools.Positive.eight_physical`](lean/PositiveEight.lean) | Uses the seven- and eight-node tables to derive the capacity equality in the original network. |
 | Theorem 1, complete tables | [`routing_iff_positive`](kernel/Conclusion.lean.in) | The [generator](scripts/complete.py) inserts this declaration after the proofs of both tables. Its [type](reports/AllSites.txt) shows the remaining mathematical inputs. |
 
@@ -57,7 +59,7 @@ To inspect an example, take representative 22 in the seven-node list of [catalog
 
 ### External mathematical inputs
 
-The final theorem has four explicit parameters for results used from the literature.
+The eight-node theorem `routing_iff_positive` has four explicit parameters for results used from the literature. Theorem 14 is independent of all four.
 
 - [`Through 6`](lean/Routing/CapacityInput.lean) supplies the induction base for at most six coding nodes with arbitrary forwarding nodes, following [Yin et al., Corollaries 2 and 4](https://doi.org/10.1109/TIT.2017.2771738).
 - [`PaperTools.Positive.LangbergEffros`](lean/PositiveContraction.lean) expresses one direction of [Langberg and Effros, Corollary 2](https://doi.org/10.1109/ISIT45174.2021.9518243) in the paper's protocol model. At fixed strictly positive capacities, rates achievable with vanishing average error belong to the zero-error capacity region. In Theorem 11, Lean adds a positive slack to each link budget and then lets the extra cost tend to zero. This is the meaning of `positive` in the theorem name.
@@ -71,13 +73,34 @@ These parameters appear in the statement of the theorem. Lean's `#print axioms` 
 cmp build/complete/cases.txt reports/cases.txt
 cmp build/complete/results.tsv reports/results.tsv
 cmp build/complete/AllSites.log reports/AllSites.txt
+cmp build/Gamma33.txt reports/Gamma33.txt
 ```
 
 The [manifest](reports/results.tsv) gives the representative numbers and SHA-256 hashes of each generated Lean file and its log. The [verification log](reports/replay.txt) includes the rejection tests. One test changes a conditional mutual information coefficient in a copy of eight-node case 684 and requires the Lean kernel to reject the proof.
 
-## Independent check for Γ₃,₃ (Appendix D)
+## The Γ₃,₃ cost bound (Theorem 14 and Appendix D)
 
-For Theorem 14, the [checker](gamma33/verify_pair22_end_to_end.py) reads the [exact rational certificate](gamma33/pair22_cost24_exact_certificate.json) and reconstructs the graph, its 72 symmetries, the recovery relations and the inequalities used in the sum. Run the checker separately from `verify.py`, from the repository root with the Python standard library and assertions enabled.
+To check Theorem 14 on its own, run the following command from the repository root.
+
+```sh
+python3 verify.py --prepare --stage gamma33
+```
+
+The [theorem and axiom report](reports/Gamma33.txt) lists two conclusions. For any independent demands and any finite zero-error protocol, [`cost_lower_bound`](gamma33/lean/Gamma/Cost.lean) proves
+
+$$
+\sum_e H(T_e) \ge \sum_i d_{\Gamma_{3,3}}(s_i,t_i) H(M_i).
+$$
+
+Each undirected edge contributes the joint entropy of all its transmissions in both directions. The corollary `cost_24` allows sessions in either direction on the six maximal pairs. When total source entropy is six, the cost is at least 24, even if the individual entropies differ.
+
+The [metric proof](gamma33/lean/Gamma/Metric.lean) checks the 16 vertices, 27 unit-price edges and six maximal pairs at distance four. The [reduction](gamma33/lean/Gamma/Joint.lean) passes to normalized protocols. [Symmetrization](gamma33/lean/Gamma/Symmetry.lean) sums over relabeled protocols, each with the same difference between the cost and the claimed bound. The [conditional independence step](gamma33/lean/Gamma/Rectangle.lean) follows from source independence and causality.
+
+The [expander](gamma33/expand.py) produces 3,197 instructions. The Lean kernel checks cuts, permutations, [the derivation of each constraint](gamma33/lean/Gamma/Certificate.lean) and [the integer sum after clearing denominators](gamma33/lean/Gamma/Sum.lean). The proof does not assume the correctness of the expander. The check ends with `PASS PaperTools.Net.Gamma.cost_lower_bound`.
+
+### Independent Python check
+
+For Theorem 14, the [checker](gamma33/verify_pair22_end_to_end.py) reads the [exact rational certificate](gamma33/pair22_cost24_exact_certificate.json) and reconstructs the graph, its 72 symmetries, the recovery relations and the inequalities used in the sum. To run just this check, use the Python standard library with assertions enabled from the repository root.
 
 ```sh
 python3 gamma33/verify_pair22_end_to_end.py

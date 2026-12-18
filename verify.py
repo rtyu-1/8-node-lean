@@ -17,8 +17,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prepare", action="store_true",
                         help="download the Mathlib cache for the required imports")
-    parser.add_argument("--stage", choices=["core", "replay", "full"], default="full",
-                        help="stop after the general proofs, executable checks, or kernel tables")
+    parser.add_argument("--stage", choices=["core", "gamma33", "replay", "full"], default="full",
+                        help="choose the general proofs, Theorem 14, table replay, or all checks")
     parser.add_argument("--jobs", type=int, default=2, help="parallel workers for the finite checks")
     parser.add_argument("--build", type=Path, default=ROOT / "build",
                         help="dedicated output directory for the checks")
@@ -30,7 +30,7 @@ def main():
         parser.error("use Python with assertions enabled")
     build = args.build.resolve()
     if build == ROOT or any(build.is_relative_to(ROOT / x) for x in
-                            ("data", "reports", "lean", "scripts", "kernel", ".lake", ".git")):
+                            ("data", "reports", "lean", "gamma33", "scripts", "kernel", ".lake", ".git")):
         parser.error("choose a separate output directory")
     build.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
@@ -67,6 +67,10 @@ def main():
     print("Mathlib", rev, flush=True)
     command("lake", "-q", "build")
     env["LEAN_PATH"] = os.pathsep.join(str((ROOT / p).resolve()) for p in paths.split(os.pathsep) if p)
+    if args.stage in ("gamma33", "full"):
+        script("gamma.py", build)
+        if args.stage == "gamma33":
+            return
     audit.run(build, env)
     if args.stage == "core":
         return

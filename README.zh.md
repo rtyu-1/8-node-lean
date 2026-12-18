@@ -1,8 +1,8 @@
 # 无向多单播网络的通信序列不等式与收缩界
 
-[English](README.md) · [主定理](reports/AllSites.txt) · [定理与公理依赖](reports/audit.txt) · [逐例索引](reports/results.tsv) · [Γ₃,₃](gamma33/verify_pair22_end_to_end.py)
+[English](README.md) · [主定理](reports/AllSites.txt) · [定理与公理依赖](reports/audit.txt) · [逐例索引](reports/results.tsv) · [Γ₃,₃](gamma33/lean/Gamma/Cost.lean)
 
-本仓库收录了 **Sirui Liu、Zongpeng Li 和 Baochun Li** 合著论文《无向多单播网络的通信序列不等式与收缩界》附录 E 所述的 Lean 4 形式化证明，以及附录 D 中 Γ₃,₃ 成本下界的证书和独立核验程序。
+本仓库收录了 **Sirui Liu、Zongpeng Li 和 Baochun Li** 合著论文《无向多单播网络的通信序列不等式与收缩界》附录 E 所述的 Lean 4 形式化证明，以及定理 14 的 Lean 证明、附录 D 的有理数证书和独立的 Python 核验程序。
 
 **定理 1**　考虑有限无向网络中的有限组独立单播会话。若编码节点至多有八个，则网络编码与分数路由的容量区域相同。所有源点、宿点以及其他允许编码或解码的节点都计入编码节点。网络中还可以有任意多个仅转发节点，每次转发哪个已接收的符号由协议预先指定，转发时不改变也不复制符号。
 
@@ -20,10 +20,11 @@ python3 verify.py --prepare --jobs 2
 
 完整核验通过后，终端最后一行显示 **`PASS routing_iff_positive`**。Lean 内核分 409 组检查两张表中的证明，再在 `build/complete/AllSites.lean` 中合并这些证明。这一步可能需要数小时。内存有限时可使用 `--jobs 1`。如果核验中断，在同一目录重新执行原命令即可续跑。要独立复核全部结果，可重新下载仓库，在新目录运行。
 
-也可以先核验一般定理或检查全部证书。
+可单独选择核验范围。完整运行包括以下各项。
 
 | 命令 | 核验范围 |
 | --- | --- |
+| `python3 verify.py --prepare --stage gamma33` | 从附录 D 的证书出发，核验定理 14 及其归一化推论，并检查公理依赖。 |
 | `python3 verify.py --prepare --stage core` | 编译一般证明，输出定理陈述并检查公理依赖。此时八节点定理仍需要七点和八点两张表中各项成本下界的证明。 |
 | `python3 verify.py --prepare --stage replay` | 在上一步基础上，用 Python 核对几何条件及证书的有理数加权和，用 Lean 检查程序逐例核对代表元，并测试检查程序能否拒绝被改动的输入。 |
 
@@ -36,6 +37,7 @@ python3 verify.py --prepare --jobs 2
 | 引理 4，式 (1) | [`PaperTools.communication_sequence`](lean/Records.lean) | 对任意共同条件和满足恢复条件的任意传输集合证明通信序列不等式。接收方的本地记录包括此前未入选的传输。 |
 | 定理 11，式 (12) | [`PaperTools.Positive.contraction_entropy`](lean/PositiveContraction.lean) | 由各收缩图上有限零错误协议的成本下界，推出原网络各边双向通信序列联合熵的加权和的下界。 |
 | 定理 11 的速率形式 | [`PaperTools.Positive.contraction_capacity`](lean/PositiveContraction.lean) | 将成本下界推广到可达速率。 |
+| 定理 14 | [`PaperTools.Net.Gamma.cost_lower_bound`](gamma33/lean/Gamma/Cost.lean) | 对 Γ₃,₃ 上任意有限组独立单播需求，给出原协议各无向边双向通信序列联合熵之和的下界。 |
 | 定理 1 的归纳证明 | [`PaperTools.Positive.eight_physical`](lean/PositiveEight.lean) | 利用七点和八点两张表的成本下界，推出原网络的两个容量区域相等。 |
 | 定理 1 的最终结论 | [`routing_iff_positive`](kernel/Conclusion.lean.in) | [生成程序](scripts/complete.py)将这一声明接在两张表的证明之后。可在[定理陈述](reports/AllSites.txt)中查看所用的外部数学结果。 |
 
@@ -57,7 +59,7 @@ python3 verify.py --prepare --jobs 2
 
 ### 外部数学结果
 
-最终定理将以下四项已有结果作为显式参数。
+八节点定理 `routing_iff_positive` 将以下四项已有结果作为显式参数。定理 14 的证明不依赖这四项结果。
 
 - [`Through 6`](lean/Routing/CapacityInput.lean) 是归纳起点。由 [Yin 等人的推论 2 和推论 4](https://doi.org/10.1109/TIT.2017.2771738)，至多六个编码节点且允许任意多个仅转发节点时，分数路由是最优的。
 - [`PaperTools.Positive.LangbergEffros`](lean/PositiveContraction.lean) 是 [Langberg 和 Effros 的推论 2](https://doi.org/10.1109/ISIT45174.2021.9518243) 的一个方向在本文协议模型中的表述。固定一组严格为正的边容量，平均错误概率趋于零时可达的速率向量属于相同容量下的零错误容量区域。在定理 11 的证明中，Lean 先给每条边增加正的容量余量，再令增加的成本趋于零。定理名称中的 `positive` 指这一步使用的严格正容量。
@@ -71,18 +73,39 @@ python3 verify.py --prepare --jobs 2
 cmp build/complete/cases.txt reports/cases.txt
 cmp build/complete/results.tsv reports/results.tsv
 cmp build/complete/AllSites.log reports/AllSites.txt
+cmp build/Gamma33.txt reports/Gamma33.txt
 ```
 
 [逐例索引](reports/results.tsv)列出了各组的代表元编号、生成的 Lean 源文件和核验日志的 SHA-256 摘要。[核验记录](reports/replay.txt)还包括错误输入测试。其中一项测试在八点第 684 个代表元的证书副本中改动一个条件互信息系数，要求 Lean 内核拒绝这份证明。
 
-## 独立核验 Γ₃,₃ 的成本下界（附录 D）
+## Γ₃,₃ 的成本下界（定理 14 和附录 D）
 
-定理 14 的[核验程序](gamma33/verify_pair22_end_to_end.py)读取[精确有理数证书](gamma33/pair22_cost24_exact_certificate.json)，重新构造图、72 个对称变换、信息恢复关系及加权和所用的不等式。这一步独立于 `verify.py`，只需要 Python 标准库。请保留断言，在仓库根目录运行
+在仓库根目录运行以下命令可单独核验定理 14。
+
+```sh
+python3 verify.py --prepare --stage gamma33
+```
+
+[定理声明与公理依赖](reports/Gamma33.txt)中有两个结论。[主结论](gamma33/lean/Gamma/Cost.lean) `cost_lower_bound` 对任意独立单播需求和有限零错误协议证明
+
+$$
+\sum_e H(T_e) \ge \sum_i d_{\Gamma_{3,3}}(s_i,t_i) H(M_i).
+$$
+
+每条无向边的两个方向及全部传输合在一起计算一次联合熵。推论 `cost_24` 处理六个极大需求对上的双向会话。若源消息总熵为 6，则成本至少为 24，各会话的熵可以不同。
+
+[图与距离](gamma33/lean/Gamma/Metric.lean)给出 16 个顶点、27 条单位价边和六个距离为 4 的极大需求对。[归约证明](gamma33/lean/Gamma/Joint.lean)把一般情形归结为归一化协议。[对称化](gamma33/lean/Gamma/Symmetry.lean)对重标号后的协议求和，每份协议的成本与目标下界之差保持不变。[条件独立关系](gamma33/lean/Gamma/Rectangle.lean)由消息独立性和编码因果性推出。
+
+[展开程序](gamma33/expand.py)把证书转换为 3,197 条指令。Lean 内核检查割、置换、[各条约束的推导](gamma33/lean/Gamma/Certificate.lean)和[通分后的整数加权和](gamma33/lean/Gamma/Sum.lean)。无需把展开程序的正确性作为证明前提。核验通过后显示 `PASS PaperTools.Net.Gamma.cost_lower_bound`。
+
+### 独立的 Python 核验
+
+定理 14 的[核验程序](gamma33/verify_pair22_end_to_end.py)读取[精确有理数证书](gamma33/pair22_cost24_exact_certificate.json)，重新构造图、72 个对称变换、信息恢复关系及加权和所用的不等式。也可以只用 Python 标准库单独运行这项检查。请保留断言，在仓库根目录运行
 
 ```sh
 python3 gamma33/verify_pair22_end_to_end.py
 ```
 
-程序以精确分数逐项核验 2,196 个熵坐标和 4 个有向通信序列坐标。当源消息总熵归一化为 6 时，核验得到 **$18(a+b)+9(c+d)\ge 24$**。输出中的 `b0`、`b1`、`b2`、`b3` 依次对应附录 D 中的 $a,b,c,d$。这份证书单独核验，未计入表 I 中经 Lean 核验的 2,323 份熵证书。
+程序以精确分数逐项核验 2,196 个熵坐标和 4 个有向通信序列坐标。当源消息总熵归一化为 6 时，核验得到 **$18(a+b)+9(c+d)\ge 24$**。输出中的 `b0`、`b1`、`b2`、`b3` 依次对应附录 D 中的 $a,b,c,d$。这份证书用于定理 14，未计入表 I 中的 2,323 份熵证书。
 
 运行 `python3 scripts/check_contraction.py` 可用[收缩界示例核验程序](scripts/check_contraction.py)分别检查四节点路径图和菱形图上的全部 12 个有序点对。两项独立核验均无需安装 Lean。

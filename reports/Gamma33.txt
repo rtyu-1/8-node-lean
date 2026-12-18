@@ -1,0 +1,29 @@
+Lean 797c613eb9b6d4ec95db23e3e00af9ac6657f24b
+Mathlib f897ebcf72cd16f89ab4577d0c826cd14afaafc7
+Certificate SHA-256 553daf38c3aa0d8064ace39799333fdb96954c3d4e6c4811449b6aa210d3e7c3
+Expanded witness SHA-256 daa20f0047080555160cd052730f85ee87088bf5ae9eeb54a175e1681aad87d5
+PaperTools.Net.Gamma.cost_lower_bound {Ω : Type} [Fintype Ω] {g : PaperTools.Diagram} {μ : PaperTools.Law Ω}
+  {v : ℕ → Ω → ℕ} (run : PaperTools.Executes g μ v) (hs : ∀ i ∈ g.ids, g.src i < 16 ∧ g.dst i < 16)
+  (hp :
+    ∀ t < g.length, NCC41.Metric.Link PaperTools.Net.Gamma.metric.edges (g.sender (g.dir t)) (g.receiver (g.dir t))) :
+  (List.map (fun i => ↑(PaperTools.Net.Gamma.metric.dist (g.src i) (g.dst i)) * PaperTools.ent μ v (g.value i))
+        g.ids).sum ≤
+    (List.map
+        (fun e =>
+          PaperTools.ent μ v (PaperTools.Net.see (PaperTools.Net.PacketIO.edge e.1 e.2) (PaperTools.Net.wire g)))
+        PaperTools.Net.Gamma.metric.edges.toList).sum
+'PaperTools.Net.Gamma.cost_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+PaperTools.Net.Gamma.cost_24 {Ω : Type} [Fintype Ω] {g : PaperTools.Diagram} {μ : PaperTools.Law Ω} {v : ℕ → Ω → ℕ}
+  (run : PaperTools.Executes g μ v)
+  (dem : ∀ i ∈ g.ids, NCC41.Metric.Link PaperTools.Net.Gamma.metric.demands (g.src i) (g.dst i))
+  (hp : ∀ t < g.length, NCC41.Metric.Link PaperTools.Net.Gamma.metric.edges (g.sender (g.dir t)) (g.receiver (g.dir t)))
+  (six : (List.map (fun i => PaperTools.ent μ v (g.value i)) g.ids).sum = 6) :
+  24 ≤
+    (List.map
+        (fun e =>
+          PaperTools.ent μ v (PaperTools.Net.see (PaperTools.Net.PacketIO.edge e.1 e.2) (PaperTools.Net.wire g)))
+        PaperTools.Net.Gamma.metric.edges.toList).sum
+'PaperTools.Net.Gamma.cost_24' depends on axioms: [propext, Classical.choice, Quot.sound]
+Audited 433 theorems across 20 Gamma modules
+PASS PaperTools.Net.Gamma.cost_24
+PASS PaperTools.Net.Gamma.cost_lower_bound
