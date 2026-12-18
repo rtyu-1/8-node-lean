@@ -1,8 +1,8 @@
 # 无向多单播网络的通信序列不等式与收缩界
 
-[English](README.md) · [英文论文（PDF，v109）](paper/8nodes_v109_en.pdf) · [主定理](reports/AllSites.txt) · [定理与公理依赖](reports/audit.txt) · [逐例索引](reports/results.tsv) · [Γ₃,₃](gamma33/lean/Gamma/Cost.lean)
+[English](README.md) · [英文论文（PDF）](paper/8nodes.pdf) · [主定理](reports/AllSites.txt) · [定理与公理依赖](reports/audit.txt) · [逐例索引](reports/results.tsv) · [Γ₃,₃](gamma33/lean/Gamma/Cost.lean)
 
-本仓库收录了 **Sirui Liu、Zongpeng Li 和 Baochun Li** 合著论文《无向多单播网络的通信序列不等式与收缩界》附录 E 所述的 Lean 4 形式化证明，以及定理 14 的 Lean 证明、附录 D 的有理数证书和独立的 Python 核验程序。
+本仓库收录了 **Sirui Liu、Zongpeng Li 和 Baochun Li** 合著论文《无向多单播网络的通信序列不等式与收缩界》附录 E 所述的 Lean 4 证明，覆盖引理 4 和定理 1、11、14。仓库还提供附录 D 的有理数证书和独立的 Python 核验程序。
 
 **定理 1**　考虑有限无向网络中的有限组独立单播会话。若编码节点至多有八个，则网络编码与分数路由的容量区域相同。所有源点、宿点以及其他允许编码或解码的节点都计入编码节点。网络中还可以有任意多个仅转发节点，每次转发哪个已接收的符号由协议预先指定，转发时不改变也不复制符号。
 
@@ -89,10 +89,10 @@ python3 verify.py --prepare --stage gamma33
 [定理声明与公理依赖](reports/Gamma33.txt)中有两个结论。[主结论](gamma33/lean/Gamma/Cost.lean) `cost_lower_bound` 对任意独立单播需求和有限零错误协议证明
 
 $$
-\sum_e H(T_e) \ge \sum_i d_{\Gamma_{3,3}}(s_i,t_i) H(M_i).
+\sum_e H(T_e^{\mathrm{old}}) \ge \sum_i d_{\Gamma_{3,3}}(s_i,t_i) H(M_i).
 $$
 
-每条无向边的两个方向及全部传输合在一起计算一次联合熵。推论 `cost_24` 处理六个极大需求对上的双向会话。若源消息总熵为 6，则成本至少为 24，各会话的熵可以不同。
+这里，$T_e^{\mathrm{old}}$ 表示原协议在无向边 $e$ 上两个方向的全部通信记录。每条边只计一次联合熵。推论 `cost_24` 处理六个极大需求对上的双向会话。若源消息总熵为 6，则成本至少为 24，各会话的熵可以不同。
 
 [图与距离](gamma33/lean/Gamma/Metric.lean)给出 16 个顶点、27 条单位价边和六个距离为 4 的极大需求对。[归约证明](gamma33/lean/Gamma/Joint.lean)把一般情形归结为归一化协议。[对称化](gamma33/lean/Gamma/Symmetry.lean)对重标号后的协议求和，每份协议的成本与目标下界之差保持不变。[条件独立关系](gamma33/lean/Gamma/Rectangle.lean)由消息独立性和编码因果性推出。
 

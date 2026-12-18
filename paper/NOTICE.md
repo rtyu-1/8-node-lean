@@ -1,6 +1,6 @@
 # Paper copyright
 
-[A Transcript Inequality and a Contraction Bound for Undirected Multiple-Unicast Networks](8nodes_v109_en.pdf)
+[A Transcript Inequality and a Contraction Bound for Undirected Multiple-Unicast Networks](8nodes.pdf)
 
 Copyright © 2026 Sirui Liu, Zongpeng Li, and Baochun Li. All rights reserved.
 

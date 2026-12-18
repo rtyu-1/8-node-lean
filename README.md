@@ -1,8 +1,8 @@
 # A Transcript Inequality and a Contraction Bound for Undirected Multiple-Unicast Networks
 
-[中文](README.zh.md) · [Paper (English PDF, v109)](paper/8nodes_v109_en.pdf) · [Main theorem](reports/AllSites.txt) · [Proof audit](reports/audit.txt) · [Case index](reports/results.tsv) · [Γ₃,₃](gamma33/lean/Gamma/Cost.lean)
+[中文](README.zh.md) · [Paper (PDF)](paper/8nodes.pdf) · [Main theorem](reports/AllSites.txt) · [Proof audit](reports/audit.txt) · [Case index](reports/results.tsv) · [Γ₃,₃](gamma33/lean/Gamma/Cost.lean)
 
-This repository contains the Lean 4 formalization described in Appendix E of the paper by **Sirui Liu, Zongpeng Li, and Baochun Li**. It also contains the Lean proof of Theorem 14, the rational certificate from Appendix D, and an independent Python checker.
+This repository contains the Lean 4 proofs described in Appendix E of the paper by **Sirui Liu, Zongpeng Li, and Baochun Li**. They cover Lemma 4 and Theorems 1, 11, and 14. The repository also includes the rational certificate from Appendix D and an independent Python checker.
 
 **Theorem 1.** Consider a finite undirected network with a finite collection of independent unicast sessions. If the network has at most eight coding nodes, network coding and fractional routing have the same capacity region. The coding nodes include all sources and destinations and any other nodes allowed to encode or decode. There may be arbitrarily many forwarding nodes. Each forwarding node relays the symbol specified in advance for that step, unchanged and without copying it.
 
@@ -89,10 +89,10 @@ python3 verify.py --prepare --stage gamma33
 The [theorem and axiom report](reports/Gamma33.txt) lists two conclusions. For any independent demands and any finite zero-error protocol, [`cost_lower_bound`](gamma33/lean/Gamma/Cost.lean) proves
 
 $$
-\sum_e H(T_e) \ge \sum_i d_{\Gamma_{3,3}}(s_i,t_i) H(M_i).
+\sum_e H(T_e^{\mathrm{old}}) \ge \sum_i d_{\Gamma_{3,3}}(s_i,t_i) H(M_i).
 $$
 
-Each undirected edge contributes the joint entropy of all its transmissions in both directions. The corollary `cost_24` allows sessions in either direction on the six maximal pairs. When total source entropy is six, the cost is at least 24, even if the individual entropies differ.
+Here $T_e^{\mathrm{old}}$ is the transcript of all transmissions in both directions on edge $e$ in the original protocol. Each undirected edge contributes one joint entropy. The corollary `cost_24` allows sessions in either direction on the six maximal pairs. When total source entropy is six, the cost is at least 24, even if the individual entropies differ.
 
 The [metric proof](gamma33/lean/Gamma/Metric.lean) checks the 16 vertices, 27 unit-price edges and six maximal pairs at distance four. The [reduction](gamma33/lean/Gamma/Joint.lean) passes to normalized protocols. [Symmetrization](gamma33/lean/Gamma/Symmetry.lean) sums over relabeled protocols, each with the same difference between the cost and the claimed bound. The [conditional independence step](gamma33/lean/Gamma/Rectangle.lean) follows from source independence and causality.
 
