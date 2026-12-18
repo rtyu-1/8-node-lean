@@ -1,0 +1,117 @@
+name: Full Lean verification
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/verify.yml
+      - lean-toolchain
+      - lakefile.toml
+      - lake-manifest.json
+      - verify.py
+      - 'lean/**'
+      - 'kernel/**'
+      - 'scripts/**'
+      - 'gamma33/**'
+      - 'data/**'
+      - 'reports/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-lean-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LEAN_NUM_THREADS: '2'
+  PYTHONUNBUFFERED: '1'
+
+jobs:
+  independent:
+    name: Independent certificate and contraction checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 gamma33/verify_pair22_end_to_end.py
+      - run: python3 scripts/check_contraction.py
+
+  kernel:
+    name: Kernel groups (partition ${{ matrix.part }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - *checkout
+      - &lean
+        name: Install the pinned Lean toolchain
+        shell: bash
+        run: |
+          grep -Fxq 'leanprover/lean4:v4.24.0' lean-toolchain
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 4 --retry-all-errors -o lean.tar.zst \
+            https://github.com/leanprover/lean4/releases/download/v4.24.0/lean-4.24.0-linux.tar.zst
+          echo 'b14f5e5159219dd1a1956c3b806813319f5e94ccd5bdfd56f54520609a5bb5ec  lean.tar.zst' | sha256sum -c -
+          tar --zstd -xf lean.tar.zst
+          rm lean.tar.zst
+          echo "$RUNNER_TEMP/lean-4.24.0-linux/bin" >> "$GITHUB_PATH"
+      - name: Build and audit the general proofs
+        run: python3 verify.py --prepare --stage core --jobs 2
+      - name: Reconstruct the full witness set
+        run: |
+          python3 scripts/certificates.py build/data
+          python3 scripts/replay.py write build/data build/packets --jobs 2
+      - name: Check this partition from scratch
+        run: |
+          lake env python3 scripts/complete.py build --jobs 2 --fresh --shard ${{ matrix.part }} ${{ strategy.job-total }}
+          tar -I 'zstd -T2 -6' -cf part-${{ matrix.part }}.tar.zst -C build/complete -T "$PWD/build/shard-files.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: proof-${{ matrix.part }}
+          path: part-${{ matrix.part }}.tar.zst
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - &diagnostics
+        name: Show Lean errors
+        if: failure()
+        run: grep -r -m 3 --include='*.log' 'error:' build | head -c 8000 || true
+
+  full:
+    name: Theorem 14, replay, assembly and report checks
+    needs: kernel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - *checkout
+      - *lean
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: proof-*
+          merge-multiple: true
+          path: parts
+      - name: Restore disjoint proof groups from this run
+        run: |
+          mkdir -p build/complete
+          for part in parts/part-*.tar.zst; do
+            tar --zstd --keep-old-files -xf "$part" -C build/complete
+          done
+          test "$(find build/complete -name '*.json' | wc -l)" -eq 409
+      - name: Recheck checkpoint hashes, run all stages and prove routing equivalence
+        run: python3 verify.py --prepare --stage full --jobs 2
+      - name: Compare the new reports with the published results
+        run: |
+          cmp build/audit.txt reports/audit.txt
+          cmp build/Gamma33.txt reports/Gamma33.txt
+          cmp build/complete/cases.txt reports/cases.txt
+          cmp build/complete/results.tsv reports/results.tsv
+          cmp build/complete/AllSites.log reports/AllSites.txt
+      - *diagnostics

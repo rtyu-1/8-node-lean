@@ -228,7 +228,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('root', type=Path, help='directory with data and packets prepared by verify.py')
     ap.add_argument('--jobs', type=int, default=1)
-    ap.add_argument('--emit-only', action='store_true')
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument('--emit-only', action='store_true')
+    mode.add_argument('--shard', nargs=2, type=int, metavar=('INDEX', 'COUNT'),
+                      help='build one zero-based partition for later assembly')
     ap.add_argument('--fresh', action='store_true', help='ignore proof checkpoints')
     opt = ap.parse_args()
     if opt.jobs < 1:
@@ -238,6 +241,11 @@ def main():
     folder = root/'complete'
     folder.mkdir(exist_ok=True)
     plan = inventory(data)
+    if opt.shard:
+        index, count = opt.shard
+        if not 0 <= index < count <= len(plan):
+            ap.error('expected 0 <= INDEX < COUNT <= number of groups')
+        plan = plan[index::count]
     check_packets(root,data)
     if not opt.emit_only:
         for name in ['results.tsv', 'cases.txt']:
@@ -245,7 +253,9 @@ def main():
     env = dict(os.environ)
     pin = sha256()
     if not opt.emit_only:
-        env['LEAN_PATH'] = str(folder)+os.pathsep+env['LEAN_PATH']
+        # lake env can supply relative paths. Lean runs inside the build directory.
+        paths = [str(Path(p).resolve()) for p in env['LEAN_PATH'].split(os.pathsep) if p]
+        env['LEAN_PATH'] = os.pathsep.join([str(folder), *paths])
         pin.update(subprocess.check_output(['lean','--version']))
     for config in ('lean-toolchain', 'lakefile.toml', 'lake-manifest.json'):
         pin.update(bytes.fromhex(digest(REPO / config)))
@@ -281,6 +291,13 @@ def main():
         list(pool.map(worker, (item for item in plan if item[1] != 'ShardRead')))
     if opt.emit_only:
         (folder/'AllSites.lean').write_text(join(plan))
+        return
+    if opt.shard:
+        # Transfer only this partition. The full run rebuilds BASE and AllSites.
+        files = [f'{module}.{ext}\n' for module, *_ in plan
+                 for ext in ('lean', 'olean', 'log', 'json')]
+        (root/'shard-files.txt').write_text(''.join(files))
+        print(f'Checked {len(plan)} groups in shard {index + 1}/{count}')
         return
     reject_bad_coefficient(folder,data,env)
     compile_lean(folder,'AllSites',join(plan),env,FINAL)
