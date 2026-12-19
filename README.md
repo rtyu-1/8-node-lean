@@ -1,117 +1,95 @@
-# A Transcript Inequality and a Contraction Bound for Undirected Multiple-Unicast Networks
+# A Graph Minor Characterization of Coding Advantage in Undirected Multiple-Unicast Networks
 
-[中文](README.zh.md) · [Hexagon 2612.03864](https://hexagonmath.org/2612.03864) · [Paper (PDF)](paper/8nodes.pdf) · [Main theorem](reports/AllSites.txt) · [Proof audit](reports/audit.txt) · [Case index](reports/results.tsv) · [Γ₃,₃](gamma33/lean/Gamma/Cost.lean)
+**English** · [简体中文](README.zh-CN.md) · [Paper (PDF)](paper/minor.pdf) · [Verify the proofs](#verify-the-proofs)
 
-This repository contains the Lean 4 proofs described in Appendix E of the paper by **Sirui Liu, Zongpeng Li, and Baochun Li**. They cover Lemma 4 and Theorems 1, 11, and 14. The repository also includes the rational certificate from Appendix D and an independent Python checker.
+This branch contains the paper by **Sirui Liu, Zongpeng Li, and Baochun Li** and the Lean 4 formalization of Theorems 1–3.
 
-**Theorem 1.** Consider a finite undirected network with a finite collection of independent unicast sessions. If the network has at most eight coding nodes, network coding and fractional routing have the same capacity region. The coding nodes include all sources and destinations and any other nodes allowed to encode or decode. There may be arbitrarily many forwarding nodes. Each forwarding node relays the symbol specified in advance for that step, unchanged and without copying it.
+- **Necessary minor.** If a graph excludes $K_{3,3}-e$ as a minor, network coding and fractional routing have the same achievable rate region for every choice of capacities and sessions.
+- **Minor monotonicity.** If a minor $H$ of $G$ admits a coding advantage, then $G$ admits one too. The worst-case capacity multiplier needed for routing to match coding satisfies $\gamma(H)\le\gamma(G)$.
+- **Linear-time recognition.** Given the five external results listed below, a deterministic algorithm decides in $O(n)$ time whether a simple undirected graph on $n$ vertices admits a coding advantage. By Corollary 1, the same algorithm works for any fixed strictly positive capacities when the sessions can vary.
 
-In Lean, the conclusion of `routing_iff_positive` relates the [closure of zero-error achievable rates](lean/Routing/Physical.lean) to [fractional routing on simple paths](lean/Routing/PathWeights.lean). The two directions of each edge share its capacity, which may be zero.
+A graph admits a coding advantage if some choice of capacities and sessions has a coding-achievable rate vector that cannot be routed. Both directions of each physical edge share a single capacity budget.
 
-## Check the Lean proofs
+## Verify the proofs
 
-Use Linux with Git, [Elan](https://github.com/leanprover/elan), and Python 3.11 or later with the standard `lzma` module. The repository pins [Lean 4.24.0](lean-toolchain) and [Mathlib](lake-manifest.json). The first run needs network access for these dependencies. All certificates are included.
+With [elan](https://github.com/leanprover/elan) installed, run these commands from the root of the `k33-e` branch. Lean and mathlib are pinned to 4.28.0. The first command downloads the mathlib cache for the imports used here.
 
-From the root of a fresh checkout, run
-
-```sh
-python3 verify.py --prepare --jobs 2
+```bash
+lake exe cache get $(grep -rh '^import Mathlib' K33e | cut -d' ' -f2 | sort -u)
+./verify.sh
 ```
 
-A complete run ends with **`PASS routing_iff_positive`**. The kernel checks the two tables in 409 groups and combines the resulting proofs in `build/complete/AllSites.lean`. This step can take several hours. Use `--jobs 1` to reduce memory use. To resume an interrupted run in your own checkout, repeat the command. For an independent run, use a fresh checkout.
-
-The full run includes all of the following checks. To select a particular check, use the corresponding command.
-
-| Command | What it checks |
-| --- | --- |
-| `python3 verify.py --prepare --stage gamma33` | Checks Theorem 14 and its normalized corollary from the Appendix D certificate and audits the axiom dependencies. |
-| `python3 verify.py --prepare --stage core` | Builds the general proofs, prints the theorem statements and checks their axiom dependencies. The eight-node theorem at this stage takes two tables of proved inequalities as arguments. |
-| `python3 verify.py --prepare --stage replay` | Also checks the geometry and rational certificate sums in Python, runs the Lean checker on each representative and tests rejection of altered inputs. |
-
-After the first run, you may omit `--prepare`. Use `--fresh` to ignore saved kernel checkpoints. The [driver](verify.py) uses Lake for the Lean library. Run `lake build` to work on that library alone.
+[verify.sh](verify.sh) builds the library, runs [Audit.lean](Audit.lean), then uses `leanchecker` to replay the declarations in the Lean kernel. It compares the replay log with the source tree so that a missing import fails the check. To use the library, write `import K33e`.
 
 ## From the paper to Lean
 
-| Paper | Lean declaration | Role |
-| --- | --- | --- |
-| Lemma 4, (1) | [`PaperTools.communication_sequence`](lean/Records.lean) | Proves the transcript inequality for an arbitrary common condition and any selection satisfying the recovery hypotheses. Each receiver retains its full local history. |
-| Theorem 11, (12) | [`PaperTools.Positive.contraction_entropy`](lean/PositiveContraction.lean) | Lower-bounds the weighted sum of the joint entropies of the two-way transcripts on the original edges, using cost bounds for finite zero-error protocols on the contracted graphs. |
-| Theorem 11, rate form | [`PaperTools.Positive.contraction_capacity`](lean/PositiveContraction.lean) | Passes the bound to achievable rates. |
-| Theorem 14 | [`PaperTools.Net.Gamma.cost_lower_bound`](gamma33/lean/Gamma/Cost.lean) | Bounds the sum of the joint entropies of the original undirected edge transcripts for arbitrary independent demands on Γ₃,₃. |
-| Theorem 1, induction | [`PaperTools.Positive.eight_physical`](lean/PositiveEight.lean) | Uses the seven- and eight-node tables to derive the capacity equality in the original network. |
-| Theorem 1, complete tables | [`routing_iff_positive`](kernel/Conclusion.lean.in) | The [generator](scripts/complete.py) inserts this declaration after the proofs of both tables. Its [type](reports/AllSites.txt) shows the remaining mathematical inputs. |
+The references below follow the [English paper](paper/minor.pdf). All declarations are in the `K33e` namespace.
 
-Section VII-A charges each symbol on every physical hop according to its alphabet size. This bounds the load at shortest-path prices on the complete graph of coding nodes, where (18) gives the transcript entropy bound. Appendix A-B explains how to meet the per-round capacities in the result of Langberg and Effros.
+| Paper | Result | Lean declaration |
+|---|---|---|
+| Theorem 1 | Equality of the coding and fractional routing regions | [`c26`](K33e/Main.lean) |
+| Theorem 1 | A coding advantage requires a $K_{3,3}-e$ minor | [`necessary_minor`](K33e.lean) |
+| Theorem 2 | Lifting a coding advantage from a minor | [`minor_monotonicity`](K33e/Monotonicity/Gain.lean) |
+| Proof of Theorem 2 | Monotonicity of the worst-case routing factor $\gamma$ | [`minor_gamma`](K33e/Monotonicity/Factor.lean) |
+| Corollary 1 | A coding advantage at any fixed strictly positive capacities | [`Recognition.gain_iff_positive`](K33e/Recognition/Positive.lean) |
+| Theorem 3 | A finite family of minimal obstructions | [`Recognition.finite_basis`](K33e/Recognition/External.lean) |
+| Theorem 3 | Linear-time recognition | [`Recognition.linear_time`](K33e/Recognition/External.lean) |
+| Theorem 3 and Corollary 1 | Linear-time recognition at fixed strictly positive capacities | [`Recognition.positive_time`](K33e/Recognition/External.lean) |
+| Equation (8) | Transcript inequality on a vertex set | [`Transcript.records_on_set`](K33e/Information/RecordsOnSet.lean) |
+| Lemma 5 | Communication cost | [`Transcript.communication_cost`](K33e/Information/CommunicationCost.lean) |
+| Lemma 7 | Decomposition of wheel distances | [`Wheel.pure_expansion`](K33e/Wheel/WheelDecomposition.lean) |
+| Lemma 8, wheel case | Simultaneous stability on the rim | [`Wheel.certify`](K33e/Wheel/WheelComplete.lean) |
 
-### The finite cases in Table I
+## Reading the proof
 
-Each row counts representatives up to relabeling. Each representative uses one proof method.
+**Communication cost.** [Records.lean](K33e/Information/Records.lean) contains the general [transcript inequality from 8-node-lean](https://github.com/rtyu-1/8-node-lean/blob/702febbdd09f2b211e54f209ded3d36ccd50b64f/lean/Records.lean#L1-L232) with its proof and MIT notice. For a vertex set $S$, only transmissions internal to $S$ contribute to the selected sum. Every reception still updates the local history. [Transcript.lean](K33e/Information/Transcript.lean) weights the resulting inequalities. Disclosing the independent messages in order gives a lower bound on the same potential. Exact decoding gives the cost lemma. The region proof applies Fano’s inequality to the common information bound to handle vanishing error and [independent randomness](K33e/Protocol/GeneralSeed.lean).
 
-| Coding nodes | [Contraction](lean/Metrics/Merger.lean) | [Two-hop bound](lean/Metrics/HopReal.lean) | [Entropy certificates](lean/RayProof.lean) | Total |
-| --- | ---: | ---: | ---: | ---: |
-| 7 | 37 | 3 | 6 | 46 |
-| 8 | 1,394 | 207 | 2,317 | 3,918 |
-| **Total** | **1,431** | **210** | **2,323** | **3,964** |
+**From the graph to routing.** [Block decomposition](K33e/Decomposition/BlockTree.lean) reduces the construction of feasible weights to [small graphs](K33e/Small/SmallMetric.lean), [the prism](K33e/Small/Prism.lean) and [wheels](K33e/Wheel/WheelComplete.lean). [Combining the weights](K33e/Weights/AugmentJoin.lean) yields the price inequalities used in [flow duality](K33e/Routing/FlowDual.lean). The [reverse inclusion](K33e/Routing/Achievability.lean) rounds path flows to construct forwarding protocols.
 
-The 2,323 entropy certificates contain **2,648,491 rows**. For each transmission, [normalization](lean/Metrics/Normalize.lean) introduces a new symbol whose rank equals the conditional entropy of the transmission given the receiver’s prior view. Lean proves the inequalities and recovery identities used in each certificate. After denominators are cleared, the kernel checks the sum in (38) by exact integer arithmetic.
+**Lifting a coding advantage.** The [minor model](K33e/Graph/Minor.lean) uses disjoint connected branch sets. [Protocol replay](K33e/Monotonicity/Replay.lean) preserves rates, and a [separating pseudometric](K33e/Monotonicity/Gap.lean) certifies that routing remains impossible. The proof works at each nonnegative multiplier. [`gamma_eq`](K33e/Monotonicity/Factor.lean) shows that the worst factor for the entire coding region, with a lower bound of one, equals $\max\{1,\rho\}$, where $\rho$ is the supremum of the factors required for individual achievable vectors.
 
-To inspect an example, take representative 22 in the seven-node list of [catalog.json](data/catalog.json). The lists are numbered from 1. A full run writes its certificate to `build/data/p7_22.json`, its expanded facts to `build/packets/7_22`, and the proof of `seven22_done` to `build/complete/Seven.lean`. The [case log](reports/cases.txt) records the dependencies of every such proof.
+## Linear-time recognition
 
-### External mathematical inputs
+The [finite basis proof](K33e/Recognition/Obstructions.lean) applies the graph minor theorem to minor monotonicity. Taking one representative per mutual-minor class gives a finite antichain $\mathcal F$ of minor-minimal graphs admitting a coding advantage. A graph admits a coding advantage exactly when it contains a member of $\mathcal F$ as a minor. A planar example and the [width bound for graphs excluding a planar minor](K33e/Recognition/Width.lean) give a constant $w$ such that every graph of treewidth greater than $w$ admits a coding advantage.
 
-The eight-node theorem `routing_iff_positive` has four explicit parameters for results used from the literature. Theorem 14 is independent of all four.
+The [program](K33e/Recognition/Program.lean) reads the vertex count $n$ and a stream of adjacency records in arbitrary order. The input is promised to encode a simple undirected graph, with one record in each direction per edge.
 
-- [`Through 6`](lean/Routing/CapacityInput.lean) supplies the induction base for at most six coding nodes with arbitrary forwarding nodes, following [Yin et al., Corollaries 2 and 4](https://doi.org/10.1109/TIT.2017.2771738).
-- [`PaperTools.Positive.LangbergEffros`](lean/PositiveContraction.lean) expresses one direction of [Langberg and Effros, Corollary 2](https://doi.org/10.1109/ISIT45174.2021.9518243) in the paper's protocol model. At fixed strictly positive capacities, rates achievable with vanishing average error belong to the zero-error capacity region. In Theorem 11, Lean adds a positive slack to each link budget and then lets the extra cost tend to zero. This is the meaning of `positive` in the theorem name.
-- [`Classification 7 sevenList` and `Classification 8 eightList`](lean/Metrics/PathLiftCone.lean) state that relabelings of the listed representatives generate the two semimetric cones by nonnegative linear combinations. See [Deza, Deza and Fukuda](https://doi.org/10.1007/3-540-61576-8_78), [Deza et al.](https://doi.org/10.1007/978-3-540-44400-8_12) and [Deza and Dutour Sikirić](https://doi.org/10.1016/j.jsc.2016.01.009). The [independent geometry check](scripts/geometry.py) verifies extremality, distinctness up to relabeling and the orbit totals.
+1. Probe at most $2wn+1$ times. If the stream has more than $2wn$ records, return true. Lean proves that a graph of treewidth at most $w$ has at most $wn$ edges.
+2. Otherwise copy the records into an array and test whether treewidth is at most $w$. If it exceeds $w$, return true.
+3. On graphs of treewidth at most $w$, test the fixed minors in $\mathcal F$ in sequence. Return true at the first match and false if all tests fail.
 
-These parameters appear in the statement of the theorem. Lean's `#print axioms` reports a different dependency list, namely the logical axioms used in the proof. The [final report](reports/AllSites.txt) lists only `propext`, `Classical.choice` and `Quot.sound`.
+The [machine model](K33e/Recognition/Machine.lean) uses fixed finite code and $O(\log(n+2))$-bit words. The cost counts probes, records copied, control flow and RAM instructions. [Correctness](K33e/Recognition/Correctness.lean) guarantees a Boolean answer on every valid input. A timeout has the separate value `none`. The program and constant $C$ are fixed before reading the graph. The step count in this model is at most $C(n+1)$ on every input and at most $Cn$ for $n\ge 1$.
 
-## Compare a local Lean run with the recorded results
+**Fixed positive capacities.** [`gain_iff_positive`](K33e/Recognition/Positive.lean) starts with a coding advantage at capacities $b$. For any $c>0$, choose $a>0$ with $ab\le c$. [Scale the protocol](K33e/Capacity/Scaling.lean) by $a$ and [run it in parallel](K33e/Capacity/Parallel.lean) with independent one-hop sessions at rates $c_e-ab_e$ on the edges. The strict separation from the routing bound is multiplied by $a$ and stays positive. Only the topology enters the program. The witnessing sessions may depend on $c$.
 
-```sh
-cmp build/complete/cases.txt reports/cases.txt
-cmp build/complete/results.tsv reports/results.tsv
-cmp build/complete/AllSites.log reports/AllSites.txt
-cmp build/Gamma33.txt reports/Gamma33.txt
-```
+**What can be run.** The theorem proves existence. The full list of minimal obstructions remains unknown and two external results supply the existence of graph subroutines. The control flow is executable given these parameters. A stand-alone recognizer for arbitrary graphs would require the list and concrete implementations.
 
-The [manifest](reports/results.tsv) gives the representative numbers and SHA-256 hashes of each generated Lean file and its log. The [verification log](reports/replay.txt) includes the rejection tests. One test changes a conditional mutual information coefficient in a copy of eight-node case 684 and requires the Lean kernel to reject the proof.
+## Proof dependencies
 
-## The Γ₃,₃ cost bound (Theorem 14 and Appendix D)
+The audit checks every project declaration. Outside [External.lean](K33e/Recognition/External.lean) it permits only the three standard Lean principles below. This covers both [`linear_time_of`](K33e/Recognition/Correctness.lean), which takes the five results as hypotheses, and the positive-capacity equivalence. The audit also checks that the cost lemma and region theorem use the transcript inequality, and that minor monotonicity is independent of the region theorem.
 
-To check Theorem 14 on its own, run the following command from the repository root.
+| Lean name | Meaning |
+|---|---|
+| `propext` | Logically equivalent propositions are equal. |
+| `Classical.choice` | A nonempty type has a chosen element. |
+| `Quot.sound` | Related representatives have equal images in the quotient. |
 
-```sh
-python3 verify.py --prepare --stage gamma33
-```
+[External.lean](K33e/Recognition/External.lean) declares the following five external results. Only the first is needed for `finite_basis`. Both `linear_time` and `positive_time` use all five. The [audit](Audit.lean) checks these dependencies and seven examples of program execution.
 
-The [theorem and axiom report](reports/Gamma33.txt) lists two conclusions. For any independent demands and any finite zero-error protocol, [`cost_lower_bound`](gamma33/lean/Gamma/Cost.lean) proves
+| External axiom | Statement used here | Source |
+|---|---|---|
+| `graphMinorTheorem` | Finite simple graphs are well-quasi-ordered by minors. | [Robertson and Seymour, Graph Minors XX](https://doi.org/10.1016/j.jctb.2004.08.001) |
+| `planarWitness` | Some planar graph admits a coding advantage. | [Zhang’s 25-vertex planar example](https://github.com/iQua/li-li-conjecture/tree/5b38943bacc4a9255f885e5bab9dc8f78f037aa5/lean/planar) |
+| `excludedPlanar` | Excluding a fixed planar minor bounds treewidth. | [Bodlaender, 1997, Theorem 5.3](https://ics-archive.science.uu.nl/research/techreps/repo/CS-1997/1997-31.pdf) |
+| `widthTests` | For fixed $w$, testing treewidth at most $w$ takes linear time when $m\le wn$. | [Bodlaender, 1996](https://doi.org/10.1137/S0097539793251219) |
+| `minorTests` | Testing a fixed minor on graphs of bounded treewidth takes linear time. | [Bodlaender, 1997, discussion before Theorem 5.4](https://ics-archive.science.uu.nl/research/techreps/repo/CS-1997/1997-31.pdf) |
 
-$$
-\sum_e H(T_e^{\mathrm{old}}) \ge \sum_i d_{\Gamma_{3,3}}(s_i,t_i) H(M_i).
-$$
+[Width.lean](K33e/Recognition/Width.lean) expresses planarity by excluding $K_5$ and $K_{3,3}$ minors and treewidth by a chordal completion with a perfect elimination order. The planar witness assumption includes the translation to this project's graph, coding and routing definitions. The last two assumptions include realizations in this RAM model with the stated input convention. Import `K33e.Recognition.Positive` to use the parameterized proofs without importing any of these five axioms.
 
-Here $T_e^{\mathrm{old}}$ is the transcript of all transmissions in both directions on edge $e$ in the original protocol. Each undirected edge contributes one joint entropy. The corollary `cost_24` allows sessions in either direction on the six maximal pairs. When total source entropy is six, the cost is at least 24, even if the individual entropies differ.
-
-The [metric proof](gamma33/lean/Gamma/Metric.lean) checks the 16 vertices, 27 unit-price edges and six maximal pairs at distance four. The [reduction](gamma33/lean/Gamma/Joint.lean) passes to normalized protocols. [Symmetrization](gamma33/lean/Gamma/Symmetry.lean) sums over relabeled protocols, each with the same difference between the cost and the claimed bound. The [conditional independence step](gamma33/lean/Gamma/Rectangle.lean) follows from source independence and causality.
-
-The [expander](gamma33/expand.py) produces 3,197 instructions. The Lean kernel checks cuts, permutations, [the derivation of each constraint](gamma33/lean/Gamma/Certificate.lean) and [the integer sum after clearing denominators](gamma33/lean/Gamma/Sum.lean). The proof does not assume the correctness of the expander. The check ends with `PASS PaperTools.Net.Gamma.cost_lower_bound`.
-
-### Independent Python check
-
-For Theorem 14, the [checker](gamma33/verify_pair22_end_to_end.py) reads the [exact rational certificate](gamma33/pair22_cost24_exact_certificate.json) and reconstructs the graph, its 72 symmetries, the recovery relations and the inequalities used in the sum. To run just this check, use the Python standard library with assertions enabled from the repository root.
-
-```sh
-python3 gamma33/verify_pair22_end_to_end.py
-```
-
-The checker verifies 2,196 entropy coordinates and four directed transcript coordinates using exact fractions. With total source entropy normalized to six, it certifies **$18(a+b)+9(c+d)\ge 24$**. The variables `b0`, `b1`, `b2`, `b3` in the output correspond to $a,b,c,d$ in Appendix D. This certificate is separate from the 2,323 Lean-checked certificates in Table I.
-
-The [contraction example checker](scripts/check_contraction.py) verifies all 12 ordered pairs on each of the four-node path and the diamond. Run it with `python3 scripts/check_contraction.py`. Both independent checks work without Lean.
+The five-point certificates are checked by the kernel. Optionally, `python3 scripts/make_five.py` (Python 3.10+) compares the [generated witnesses](K33e/Small/FiveData.lean) with a fresh computation. Verification requires only the Lean project.
 
 ## License and copyright
 
-The code in this repository, including the Lean proofs and Python verification scripts, is available under the [MIT License](LICENSE).
+Only the code in this branch, including the Lean proofs, the Python generator, and the verification script, is licensed under the [MIT License](LICENSE).
 
-Sirui Liu, Zongpeng Li, and Baochun Li retain [copyright in the paper](paper/NOTICE.md). The MIT License does not apply to the paper.
+[Paper](paper/minor.pdf) © 2026 Sirui Liu, Zongpeng Li, and Baochun Li. All rights reserved. The authors retain copyright in the paper. The MIT License excludes the paper and all other non-code materials. See the [copyright notice](paper/NOTICE.md).

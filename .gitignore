@@ -1,7 +1,8 @@
 .lake/
-build/
-__pycache__/
-*.py[cod]
 *.olean
+*.olean.*
 *.ilean
-.DS_Store
+*.ir
+*.profraw
+__pycache__/
+*.pyc
