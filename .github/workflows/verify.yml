@@ -1,0 +1,66 @@
+name: Full Lean verification
+run-name: Verify all K33e proofs on ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [k33-e]
+    paths:
+      - .github/workflows/verify.yml
+      - lean-toolchain
+      - lakefile.toml
+      - lake-manifest.json
+      - '**/*.lean'
+      - verify.sh
+      - 'scripts/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-lean-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: K33e certificates, axiom audit and kernel replay
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      LEAN_NUM_THREADS: '2'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Recompute the five-point certificates
+        run: python3 scripts/make_five.py
+
+      - name: Install the pinned Lean toolchain
+        run: |
+          grep -Fxq 'leanprover/lean4:v4.28.0' lean-toolchain
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 4 --retry-all-errors -o lean.tar.zst \
+            https://github.com/leanprover/lean4/releases/download/v4.28.0/lean-4.28.0-linux.tar.zst
+          echo 'ceb3a3f844f7aebf63245e2b51c28d5b0ed38942c19f93cf3febd520302160bd  lean.tar.zst' | sha256sum -c -
+          tar --zstd -xf lean.tar.zst
+          rm lean.tar.zst
+          echo "$RUNNER_TEMP/lean-4.28.0-linux/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch the pinned dependencies and Mathlib cache
+        run: |
+          lean --version
+          lake --version
+          mapfile -t modules < <(grep -rh '^import Mathlib' K33e | cut -d' ' -f2 | sort -u)
+          test "${#modules[@]}" -gt 0
+          lake exe cache get "${modules[@]}"
+          git diff --exit-code -- lake-manifest.json
+
+      - name: Build all proofs, audit dependencies and replay every module
+        run: |
+          ./verify.sh | tee "$RUNNER_TEMP/k33e-verification.log"
+          git diff --exit-code -- lake-manifest.json
+          grep -E '^(Audited |Verified [0-9]+ Lean modules\.)' "$RUNNER_TEMP/k33e-verification.log" >> "$GITHUB_STEP_SUMMARY"
