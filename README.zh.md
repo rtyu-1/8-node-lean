@@ -1,5 +1,7 @@
 # 无向多单播网络的通信序列不等式与收缩界
 
+[![main 分支 Lean 完整核验](https://github.com/rtyu-1/8-node-lean/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/rtyu-1/8-node-lean/actions/runs/50298774767)
+
 [English](README.md) · [Hexagon 2612.03864](https://hexagonmath.org/2612.03864) · [英文论文（PDF）](paper/8nodes.pdf) · [主定理](reports/AllSites.txt) · [定理与公理依赖](reports/audit.txt) · [逐例索引](reports/results.tsv) · [Γ₃,₃](gamma33/lean/Gamma/Cost.lean) · [**图子式**](https://github.com/rtyu-1/8-node-lean/tree/k33-e)
 
 本仓库收录了 **Sirui Liu、Zongpeng Li 和 Baochun Li** 合著论文《无向多单播网络的通信序列不等式与收缩界》附录 E 所述的 Lean 4 证明，覆盖引理 4 和定理 1、11、14。仓库还提供附录 D 的有理数证书和独立的 Python 核验程序。

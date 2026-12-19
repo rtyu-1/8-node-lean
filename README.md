@@ -1,5 +1,7 @@
 # A Transcript Inequality and a Contraction Bound for Undirected Multiple-Unicast Networks
 
+[![Full Lean verification on main](https://github.com/rtyu-1/8-node-lean/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/rtyu-1/8-node-lean/actions/runs/50298774767)
+
 [中文](README.zh.md) · [Hexagon 2612.03864](https://hexagonmath.org/2612.03864) · [Paper (PDF)](paper/8nodes.pdf) · [Main theorem](reports/AllSites.txt) · [Proof audit](reports/audit.txt) · [Case index](reports/results.tsv) · [Γ₃,₃](gamma33/lean/Gamma/Cost.lean) · [**Graph Minors**](https://github.com/rtyu-1/8-node-lean/tree/k33-e)
 
 This repository contains the Lean 4 proofs described in Appendix E of the paper by **Sirui Liu, Zongpeng Li, and Baochun Li**. They cover Lemma 4 and Theorems 1, 11, and 14. The repository also includes the rational certificate from Appendix D and an independent Python checker.
