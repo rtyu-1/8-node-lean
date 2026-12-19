@@ -1,5 +1,7 @@
 # 无向多单播网络中编码增益的图子式刻画
 
+[![k33-e 分支 Lean 完整核验](https://github.com/rtyu-1/8-node-lean/actions/workflows/verify.yml/badge.svg?branch=k33-e)](https://github.com/rtyu-1/8-node-lean/actions/runs/50450039055)
+
 [English](README.md) · **简体中文** · [英文论文（PDF）](paper/minor.pdf) · [核验证明](#核验证明)
 
 本分支收录 **Sirui Liu、Zongpeng Li 和 Baochun Li** 的英文论文及定理 1–3 的 Lean 4 形式化证明。

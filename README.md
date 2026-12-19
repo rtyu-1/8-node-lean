@@ -1,5 +1,7 @@
 # A Graph Minor Characterization of Coding Advantage in Undirected Multiple-Unicast Networks
 
+[![Full Lean verification on k33-e](https://github.com/rtyu-1/8-node-lean/actions/workflows/verify.yml/badge.svg?branch=k33-e)](https://github.com/rtyu-1/8-node-lean/actions/runs/50450039055)
+
 **English** · [简体中文](README.zh-CN.md) · [Paper (PDF)](paper/minor.pdf) · [Verify the proofs](#verify-the-proofs)
 
 This branch contains the paper by **Sirui Liu, Zongpeng Li, and Baochun Li** and the Lean 4 formalization of Theorems 1–3.
