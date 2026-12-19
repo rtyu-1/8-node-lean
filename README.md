@@ -1,12 +1,18 @@
 # A Transcript Inequality and a Contraction Bound for Undirected Multiple-Unicast Networks
 
-[中文](README.zh.md) · [Hexagon 2612.03864](https://hexagonmath.org/2612.03864) · [Paper (PDF)](paper/8nodes.pdf) · [Main theorem](reports/AllSites.txt) · [Proof audit](reports/audit.txt) · [Case index](reports/results.tsv) · [Γ₃,₃](gamma33/lean/Gamma/Cost.lean)
+[中文](README.zh.md) · [Hexagon 2612.03864](https://hexagonmath.org/2612.03864) · [Paper (PDF)](paper/8nodes.pdf) · [Main theorem](reports/AllSites.txt) · [Proof audit](reports/audit.txt) · [Case index](reports/results.tsv) · [Γ₃,₃](gamma33/lean/Gamma/Cost.lean) · [**Graph Minors**](https://github.com/rtyu-1/8-node-lean/tree/k33-e)
 
 This repository contains the Lean 4 proofs described in Appendix E of the paper by **Sirui Liu, Zongpeng Li, and Baochun Li**. They cover Lemma 4 and Theorems 1, 11, and 14. The repository also includes the rational certificate from Appendix D and an independent Python checker.
 
 **Theorem 1.** Consider a finite undirected network with a finite collection of independent unicast sessions. If the network has at most eight coding nodes, network coding and fractional routing have the same capacity region. The coding nodes include all sources and destinations and any other nodes allowed to encode or decode. There may be arbitrarily many forwarding nodes. Each forwarding node relays the symbol specified in advance for that step, unchanged and without copying it.
 
 In Lean, the conclusion of `routing_iff_positive` relates the [closure of zero-error achievable rates](lean/Routing/Physical.lean) to [fractional routing on simple paths](lean/Routing/PathWeights.lean). The two directions of each edge share its capacity, which may be zero.
+
+## Related Work
+
+Our subsequent paper, [*A Graph Minor Characterization of Coding Advantage in Undirected Multiple-Unicast Networks*](https://github.com/rtyu-1/8-node-lean/blob/k33-e/paper/minor.pdf), uses the transcript inequality developed in this work to prove that network coding and fractional routing have the same capacity region on every undirected graph excluding $K_{3,3}-e$ as a minor. We also establish a finite forbidden-minor characterization and prove the existence of a deterministic linear-time algorithm for deciding whether a graph admits a coding advantage.
+
+The paper and the Lean 4 formalization of all three main theorems are available on the [**k33-e branch**](https://github.com/rtyu-1/8-node-lean/tree/k33-e).
 
 ## Check the Lean proofs
 

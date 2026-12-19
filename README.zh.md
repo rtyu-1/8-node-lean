@@ -1,12 +1,18 @@
 # 无向多单播网络的通信序列不等式与收缩界
 
-[English](README.md) · [Hexagon 2612.03864](https://hexagonmath.org/2612.03864) · [英文论文（PDF）](paper/8nodes.pdf) · [主定理](reports/AllSites.txt) · [定理与公理依赖](reports/audit.txt) · [逐例索引](reports/results.tsv) · [Γ₃,₃](gamma33/lean/Gamma/Cost.lean)
+[English](README.md) · [Hexagon 2612.03864](https://hexagonmath.org/2612.03864) · [英文论文（PDF）](paper/8nodes.pdf) · [主定理](reports/AllSites.txt) · [定理与公理依赖](reports/audit.txt) · [逐例索引](reports/results.tsv) · [Γ₃,₃](gamma33/lean/Gamma/Cost.lean) · [**图子式**](https://github.com/rtyu-1/8-node-lean/tree/k33-e)
 
 本仓库收录了 **Sirui Liu、Zongpeng Li 和 Baochun Li** 合著论文《无向多单播网络的通信序列不等式与收缩界》附录 E 所述的 Lean 4 证明，覆盖引理 4 和定理 1、11、14。仓库还提供附录 D 的有理数证书和独立的 Python 核验程序。
 
 **定理 1**　考虑有限无向网络中的有限组独立单播会话。若编码节点至多有八个，则网络编码与分数路由的容量区域相同。所有源点、宿点以及其他允许编码或解码的节点都计入编码节点。网络中还可以有任意多个仅转发节点，每次转发哪个已接收的符号由协议预先指定，转发时不改变也不复制符号。
 
 Lean 中的最终定理 `routing_iff_positive` 证明，[零错误编码可达速率集合的闭包](lean/Routing/Physical.lean)等于[沿简单路径进行分数路由的可达速率集合](lean/Routing/PathWeights.lean)。每条无向边的两个方向共享容量。边容量可以为零。
+
+## 相关工作
+
+我们在后续论文[《无向多单播网络中编码增益的图子式刻画》](https://github.com/rtyu-1/8-node-lean/blob/k33-e/paper/minor.pdf)中，利用本文提出的通信序列不等式，证明了在所有不含 $K_{3,3}-e$ 子式的无向图上，网络编码与分数路由的容量区域相同。我们进一步给出了有限禁子式刻画，并证明了存在一个确定性线性时间算法，可以判定一个图是否允许编码增益。
+
+论文及三个主要定理的 Lean 4 形式化证明见 [**k33-e 分支**](https://github.com/rtyu-1/8-node-lean/tree/k33-e)。
 
 ## 核验 Lean 证明
 
